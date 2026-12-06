@@ -26,6 +26,7 @@ class StoreReportRequest extends FormRequest
             'phone' => 'nullable|string',
             'isAnonymous' => 'nullable|boolean',
             'photoUrl' => 'nullable|string',
+            'photo' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:5120',
             'coordinates' => 'nullable|array',
         ];
     }

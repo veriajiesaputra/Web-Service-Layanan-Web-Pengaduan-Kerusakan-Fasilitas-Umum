@@ -64,6 +64,19 @@ export const RecentReports: React.FC<RecentReportsProps> = ({
     }
   };
 
+  const getPhotoUrl = (report: ReportItem): string | null => {
+    const raw = report.photos as unknown;
+    if (!raw) return null;
+    if (Array.isArray(raw) && typeof raw[0] === 'string' && raw[0]) {
+      return raw[0];
+    }
+    if (typeof raw === 'object' && 'before' in (raw as Record<string, unknown>)) {
+      const before = (raw as { before?: string }).before;
+      return before || null;
+    }
+    return null;
+  };
+
   const getFooterIcon = (report: ReportItem) => {
     if (report.timeAgo.includes('Selesai')) return 'event_available';
     if (report.timeAgo.includes('Dikerjakan')) return 'bolt';
@@ -118,60 +131,91 @@ export const RecentReports: React.FC<RecentReportsProps> = ({
 
         {/* Cards Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {filteredReports.map((report) => (
-            <article
-              key={report.id}
-              onClick={() => onSelectReport(report)}
-              className="flex flex-col justify-between bg-white rounded-2xl border border-slate-200/80 shadow-xs hover:shadow-md hover:border-emerald-300 transition-all group cursor-pointer overflow-hidden hover:-translate-y-0.5"
-            >
-              <div className="p-6">
-                {/* Header tag & status */}
-                <div className="flex items-center justify-between gap-2 mb-3.5">
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs font-medium">
-                    <span className="material-symbols-outlined text-[15px] text-emerald-700">
-                      {report.categoryIcon}
-                    </span>
-                    {report.categoryLabel}
-                  </span>
-                  {getStatusBadge(report.status)}
+          {filteredReports.map((report) => {
+            const photoUrl = getPhotoUrl(report);
+            return (
+              <article
+                key={report.id}
+                onClick={() => onSelectReport(report)}
+                className="flex flex-col justify-between bg-white rounded-2xl border border-slate-200/80 shadow-xs hover:shadow-md hover:border-emerald-300 transition-all group cursor-pointer overflow-hidden hover:-translate-y-0.5"
+              >
+                <div className="relative p-6 flex-1 overflow-hidden">
+                  {/* Setengah keliatan (soft-fade peek photo di sisi kanan kartu) */}
+                  {photoUrl && (
+                    <div className="pointer-events-none absolute inset-y-0 right-0 w-2/3 overflow-hidden">
+                      <img
+                        src={photoUrl}
+                        alt={report.title}
+                        loading="lazy"
+                        className="w-full h-full object-cover object-center opacity-85 group-hover:opacity-100 group-hover:scale-105 transition-all duration-500"
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-r from-white via-white/45 to-transparent" />
+                      <div className="absolute inset-0 bg-gradient-to-t from-white/35 via-transparent to-transparent" />
+                    </div>
+                  )}
+
+                  <div className="relative z-10">
+                    {/* Header tag & status */}
+                    <div className="flex items-center justify-between gap-2 mb-3.5">
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100/95 backdrop-blur-xs text-slate-700 text-xs font-medium">
+                        <span className="material-symbols-outlined text-[15px] text-emerald-700">
+                          {report.categoryIcon}
+                        </span>
+                        {report.categoryLabel}
+                      </span>
+                      <div className="backdrop-blur-xs rounded-full">
+                        {getStatusBadge(report.status)}
+                      </div>
+                    </div>
+
+                    {/* Report Title */}
+                    <h3 className="font-headline text-base sm:text-lg font-bold text-slate-900 mb-2 group-hover:text-emerald-700 transition-colors line-clamp-2 leading-snug">
+                      {report.title}
+                    </h3>
+
+                    {/* Location */}
+                    <p className="text-xs text-slate-600 flex items-center gap-1.5 mb-3">
+                      <span className="material-symbols-outlined text-[14px] text-slate-500">location_on</span>
+                      <span className="truncate">{report.location}</span>
+                    </p>
+
+                    {/* Description */}
+                    <p className="text-xs sm:text-sm text-slate-700 leading-relaxed line-clamp-3">
+                      {report.description}
+                    </p>
+                  </div>
                 </div>
 
-                {/* Report Title */}
-                <h3 className="font-headline text-base sm:text-lg font-bold text-slate-900 mb-2 group-hover:text-emerald-700 transition-colors line-clamp-2 leading-snug">
-                  {report.title}
-                </h3>
-
-                {/* Location */}
-                <p className="text-xs text-slate-500 flex items-center gap-1.5 mb-3">
-                  <span className="material-symbols-outlined text-[14px] text-slate-400">location_on</span>
-                  <span className="truncate">{report.location}</span>
-                </p>
-
-                {/* Description */}
-                <p className="text-xs sm:text-sm text-slate-600 leading-relaxed line-clamp-3">
-                  {report.description}
-                </p>
-              </div>
-
-              {/* Bottom Details Footer */}
-              <div className="px-6 py-3.5 bg-slate-50/70 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
-                <span className="flex items-center gap-1.5 font-normal">
-                  <span className="material-symbols-outlined text-[14px] text-slate-400">
-                    {getFooterIcon(report)}
+                {/* Bottom Details Footer */}
+                <div className="relative z-10 px-6 py-3.5 bg-slate-50/90 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+                  <span className="flex items-center gap-1.5 font-normal">
+                    <span className="material-symbols-outlined text-[14px] text-slate-400">
+                      {getFooterIcon(report)}
+                    </span>
+                    {report.timeAgo}
                   </span>
-                  {report.timeAgo}
-                </span>
 
-                <span className="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-100 text-[11px] font-medium">
-                  {report.officerBadge}
-                </span>
+                  <div className="flex items-center gap-1.5">
+                    {photoUrl && (
+                      <span
+                        title="Memiliki lampiran foto bukti"
+                        className="inline-flex items-center text-emerald-700"
+                      >
+                        <span className="material-symbols-outlined text-[15px]">photo_camera</span>
+                      </span>
+                    )}
+                    <span className="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-100 text-[11px] font-medium">
+                      {report.officerBadge}
+                    </span>
+                  </div>
 
-                <span className="font-mono text-slate-400 text-[11px] font-semibold">
-                  {report.id}
-                </span>
-              </div>
-            </article>
-          ))}
+                  <span className="font-mono text-slate-400 text-[11px] font-semibold">
+                    {report.id}
+                  </span>
+                </div>
+              </article>
+            );
+          })}
         </div>
 
         {filteredReports.length === 0 && (

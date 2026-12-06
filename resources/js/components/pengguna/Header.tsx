@@ -107,16 +107,6 @@ export const Header: React.FC<HeaderProps> = ({
             Beranda
           </button>
           <button
-            onClick={() => handleNavClick('buat-laporan')}
-            className={`px-3.5 py-2 text-sm font-semibold rounded-xl transition-all ${
-              activeTab === 'buat-laporan'
-                ? 'text-emerald-800 bg-emerald-50 shadow-2xs'
-                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/80'
-            }`}
-          >
-            Buat Laporan
-          </button>
-          <button
             onClick={() => handleNavClick('daftar-laporan')}
             className={`px-3.5 py-2 text-sm font-semibold rounded-xl transition-all ${
               activeTab === 'daftar-laporan'
@@ -134,18 +124,15 @@ export const Header: React.FC<HeaderProps> = ({
                 : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/80'
             }`}
           >
-            Statistik &amp; Peta
+            Peta GIS
           </button>
-          <button
-            onClick={() => handleNavClick('kontak-darurat')}
-            className={`px-3.5 py-2 text-sm font-semibold rounded-xl transition-all ${
-              activeTab === 'kontak-darurat'
-                ? 'text-emerald-800 bg-emerald-50 shadow-2xs'
-                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/80'
-            }`}
+          <a
+            href="/api-docs"
+            className="px-3.5 py-2 text-sm font-semibold rounded-xl text-slate-600 hover:text-emerald-800 hover:bg-emerald-50/70 transition-all inline-flex items-center gap-1.5"
           >
-            Kontak Darurat
-          </button>
+            <span className="material-symbols-outlined text-[17px] text-emerald-700">code</span>
+            <span>API Docs</span>
+          </a>
         </nav>
 
         {/* Right Action Buttons */}
@@ -330,6 +317,13 @@ export const Header: React.FC<HeaderProps> = ({
             <span>Kontak Darurat Desa</span>
             <span className="material-symbols-outlined text-[18px] text-slate-400">chevron_right</span>
           </button>
+          <a
+            href="/api-docs"
+            className="w-full text-left px-3.5 py-2.5 rounded-xl text-sm font-semibold text-emerald-800 hover:bg-emerald-50 flex items-center justify-between"
+          >
+            <span>Dokumentasi API</span>
+            <span className="material-symbols-outlined text-[18px] text-emerald-600">code</span>
+          </a>
 
           <div className="pt-2 border-t border-slate-100 flex gap-2">
             {!currentUser && (

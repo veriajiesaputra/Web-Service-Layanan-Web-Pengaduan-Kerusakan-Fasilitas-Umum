@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Route;
 // Reports API (JSON backed)
 Route::get('/reports', [ReportController::class, 'index']);
 Route::post('/reports', [ReportController::class, 'store']);
+Route::post('/reports/upload-photo', [ReportController::class, 'uploadPhoto']);
 Route::get('/reports/stats', [ReportController::class, 'stats']);
 Route::get('/reports/export', [ReportController::class, 'export']);
 Route::get('/reports/{id}', [ReportController::class, 'show']);
@@ -195,6 +196,7 @@ Route::prefix('v1')->group(function () {
     // 8-12. Reports CRUD
     Route::get('/reports', [\App\Http\Controllers\Api\V1\ReportController::class, 'index']);
     Route::post('/reports', [\App\Http\Controllers\Api\V1\ReportController::class, 'store']);
+    Route::post('/reports/upload-photo', [\App\Http\Controllers\Api\V1\ReportController::class, 'uploadPhoto']);
     Route::get('/reports/{id}', [\App\Http\Controllers\Api\V1\ReportController::class, 'show']);
     Route::patch('/reports/{id}', [\App\Http\Controllers\Api\V1\ReportController::class, 'update']);
     Route::delete('/reports/{id}', [\App\Http\Controllers\Api\V1\ReportController::class, 'destroy']);

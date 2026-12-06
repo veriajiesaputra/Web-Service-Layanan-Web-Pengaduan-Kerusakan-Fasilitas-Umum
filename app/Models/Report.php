@@ -55,6 +55,11 @@ class Report extends Model
      */
     public function toFrontendArray(): array
     {
+        $normalizedPhotos = $this->photos;
+        if (is_array($normalizedPhotos) && isset($normalizedPhotos[0]) && is_string($normalizedPhotos[0])) {
+            $normalizedPhotos = ['before' => $normalizedPhotos[0]];
+        }
+
         return [
             'id' => $this->id,
             'title' => $this->title,
@@ -86,7 +91,7 @@ class Report extends Model
             'assignedTeam' => $this->assigned_team,
             'notes' => $this->notes,
             'rejectionReason' => $this->rejection_reason,
-            'photos' => $this->photos,
+            'photos' => $normalizedPhotos,
             'timeline' => $this->timeline ?? [],
             'comments' => $this->comments ?? [],
         ];

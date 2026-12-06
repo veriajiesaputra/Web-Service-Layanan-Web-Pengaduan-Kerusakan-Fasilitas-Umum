@@ -146,7 +146,7 @@ export default function PenggunaApp() {
   };
 
   // [C] CREATE: Add new report via API
-  const handleCreateReport = async (newReport: ReportItem) => {
+  const handleCreateReport = async (newReport: ReportItem): Promise<ReportItem> => {
     try {
       setLoading(true);
       const created = await api.createReport({
@@ -164,11 +164,13 @@ export default function PenggunaApp() {
       });
       setReports((prev) => [created, ...prev]);
       showToast(`Laporan ${created.id} berhasil diajukan dan tercatat resmi!`);
+      return created;
     } catch (e: any) {
       console.error(e);
       // Fallback local update
       setReports((prev) => [newReport, ...prev]);
       showToast(`Laporan ${newReport.id} berhasil diajukan.`);
+      return newReport;
     } finally {
       setLoading(false);
     }

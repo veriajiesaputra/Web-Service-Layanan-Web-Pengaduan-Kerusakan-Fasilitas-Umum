@@ -73,14 +73,41 @@ export const api = {
     return request<ReportItem>(`/api/reports/${encodeURIComponent(id)}`);
   },
 
-  async createReport(data: Partial<ReportItem> & { rtRw?: string; phone?: string }): Promise<ReportItem> {
+  async createReport(data: Partial<ReportItem> & { rtRw?: string; phone?: string; photoUrl?: string }): Promise<ReportItem> {
     return request<ReportItem>('/api/reports', {
       method: 'POST',
       body: JSON.stringify(data),
     });
   },
 
-  async updateReport(id: string, data: Partial<ReportItem>): Promise<ReportItem> {
+  async uploadReportPhoto(file: File): Promise<{ status: string; url: string; filename: string }> {
+    const formData = new FormData();
+    formData.append('photo', file);
+
+    const response = await fetch('/api/reports/upload-photo', {
+      method: 'POST',
+      headers: {
+        Accept: 'application/json',
+        'X-CSRF-TOKEN': getCsrfToken(),
+      },
+      body: formData,
+    });
+
+    if (!response.ok) {
+      let errorMessage = `Gagal mengunggah foto (status ${response.status})`;
+      try {
+        const errJson = await response.json();
+        if (errJson && errJson.message) {
+          errorMessage = errJson.message;
+        }
+      } catch (_) {}
+      throw new Error(errorMessage);
+    }
+
+    return response.json();
+  },
+
+  async updateReport(id: string, data: Partial<ReportItem> & { rtRw?: string; phone?: string; photoUrl?: string }): Promise<ReportItem> {
     return request<ReportItem>(`/api/reports/${encodeURIComponent(id)}`, {
       method: 'PUT',
       body: JSON.stringify(data),

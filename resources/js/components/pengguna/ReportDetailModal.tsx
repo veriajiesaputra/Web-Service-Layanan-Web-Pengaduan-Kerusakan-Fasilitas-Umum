@@ -241,20 +241,30 @@ export const ReportDetailModal: React.FC<ReportDetailModalProps> = ({
           </div>
 
           {/* Photo attachment display */}
-          {report.photos?.before && (
-            <div className="mt-3">
-              <span className="text-xs font-semibold text-slate-600 block mb-1">
-                Foto Bukti Lapangan:
-              </span>
-              <div className="rounded-xl overflow-hidden border border-slate-200 max-h-72 bg-slate-100 group relative">
-                <img
-                  src={report.photos.before}
-                  alt={report.title}
-                  className="w-full h-full object-cover max-h-72 group-hover:scale-105 transition-transform duration-300"
-                />
+          {(() => {
+            const raw = report.photos as unknown;
+            const photoUrl = Array.isArray(raw)
+              ? (typeof raw[0] === 'string' ? raw[0] : null)
+              : (raw && typeof raw === 'object' && 'before' in (raw as Record<string, unknown>)
+                  ? ((raw as { before?: string }).before || null)
+                  : null);
+
+            if (!photoUrl) return null;
+            return (
+              <div className="mt-3">
+                <span className="text-xs font-semibold text-slate-600 block mb-1">
+                  Foto Bukti Lapangan:
+                </span>
+                <div className="rounded-xl overflow-hidden border border-slate-200 max-h-72 bg-slate-100 group relative">
+                  <img
+                    src={photoUrl}
+                    alt={report.title}
+                    className="w-full h-full object-cover max-h-72 group-hover:scale-105 transition-transform duration-300"
+                  />
+                </div>
               </div>
-            </div>
-          )}
+            );
+          })()}
         </div>
 
         {/* 4-Step Progress Indicator */}

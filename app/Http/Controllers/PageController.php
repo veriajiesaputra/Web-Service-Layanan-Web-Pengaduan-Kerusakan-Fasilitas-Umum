@@ -33,4 +33,28 @@ class PageController extends Controller
 
         return view('dasbor', compact('initialReports', 'teams', 'notes', 'stats'));
     }
+
+    public function apiDocs(): View
+    {
+        try {
+            $reports = $this->service->getReports();
+            $teams = $this->service->getTeams();
+        } catch (\Throwable $e) {
+            $reports = [];
+            $teams = [];
+        }
+
+        $sampleReportId = !empty($reports[0]['id']) ? ltrim((string) $reports[0]['id'], '#') : 'LAP-0412';
+
+        $meta = [
+            'baseUrl' => url('/api'),
+            'appUrl' => url('/'),
+            'apiVersion' => config('scramble.info.version', '1.1.0'),
+            'sampleReportId' => $sampleReportId,
+            'totalReports' => count($reports),
+            'totalTeams' => count($teams),
+        ];
+
+        return view('api-docs', compact('meta'));
+    }
 }

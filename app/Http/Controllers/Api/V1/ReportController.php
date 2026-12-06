@@ -44,9 +44,49 @@ class ReportController extends Controller
         return response()->json(new ReportResource($report));
     }
 
+    public function uploadPhoto(Request $request): JsonResponse
+    {
+        $request->validate([
+            'photo' => 'required|image|mimes:jpeg,png,jpg,webp|max:5120',
+        ], [
+            'photo.required' => 'Berkas foto bukti wajib dipilih.',
+            'photo.image' => 'Berkas harus berupa gambar yang valid (JPEG, PNG, atau WEBP).',
+            'photo.mimes' => 'Format foto yang didukung hanya JPEG, PNG, JPG, dan WEBP.',
+            'photo.max' => 'Ukuran foto maksimal 5 MB.',
+        ]);
+
+        $file = $request->file('photo');
+        $dir = public_path('uploads/reports');
+        if (!is_dir($dir)) {
+            mkdir($dir, 0755, true);
+        }
+
+        $ext = strtolower($file->getClientOriginalExtension() ?: 'jpg');
+        $filename = 'lap_' . time() . '_' . bin2hex(random_bytes(4)) . '.' . $ext;
+        $file->move($dir, $filename);
+
+        return response()->json([
+            'status' => 'success',
+            'url' => '/uploads/reports/' . $filename,
+            'filename' => $filename,
+        ], 201);
+    }
+
     public function store(StoreReportRequest $request): JsonResponse
     {
         $validated = $request->validated();
+
+        if ($request->hasFile('photo')) {
+            $file = $request->file('photo');
+            $dir = public_path('uploads/reports');
+            if (!is_dir($dir)) {
+                mkdir($dir, 0755, true);
+            }
+            $ext = strtolower($file->getClientOriginalExtension() ?: 'jpg');
+            $filename = 'lap_' . time() . '_' . bin2hex(random_bytes(4)) . '.' . $ext;
+            $file->move($dir, $filename);
+            $validated['photoUrl'] = '/uploads/reports/' . $filename;
+        }
 
         if (empty($validated['isAnonymous'])) {
             if (empty($validated['reporterPhone']) && $request->header('X-Citizen-Phone')) {

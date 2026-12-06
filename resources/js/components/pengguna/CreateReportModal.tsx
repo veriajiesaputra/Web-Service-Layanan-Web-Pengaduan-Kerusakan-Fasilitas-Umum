@@ -2,12 +2,13 @@ import React, { useState, useEffect, useRef } from 'react';
 import L from 'leaflet';
 import { CATEGORY_OPTIONS, VILLAGE_DUSUNS } from '../../data/mockData';
 import { ReportCategory, ReportItem, CitizenUser } from '../../types';
+import { api } from '../../services/api';
 
 interface CreateReportModalProps {
   isOpen: boolean;
   onClose: () => void;
   defaultCategory?: ReportCategory;
-  onSubmitReport: (newReport: ReportItem) => void;
+  onSubmitReport: (newReport: ReportItem) => Promise<ReportItem | void> | void;
   currentUser: CitizenUser | null;
   onOpenLoginModal: (prompt?: string) => void;
 }
@@ -30,8 +31,12 @@ export const CreateReportModal: React.FC<CreateReportModalProps> = ({
   const [phone, setPhone] = useState(currentUser?.phone || '');
   const [isAnonymous, setIsAnonymous] = useState(false);
   const [selectedPhoto, setSelectedPhoto] = useState<string | null>(null);
+  const [isUploadingPhoto, setIsUploadingPhoto] = useState(false);
+  const [uploadPhotoError, setUploadPhotoError] = useState<string | null>(null);
+  const [isDragOver, setIsDragOver] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submittedTicket, setSubmittedTicket] = useState<string | null>(null);
+  const photoInputRef = useRef<HTMLInputElement>(null);
 
   // Maps API & Interactive Pin Picker states
   const [showMapPicker, setShowMapPicker] = useState(false);
@@ -186,7 +191,29 @@ export const CreateReportModal: React.FC<CreateReportModalProps> = ({
     { label: 'Lampu PJU Padam', url: 'https://images.unsplash.com/photo-1518241353330-0f7941c2d9b5?w=600&auto=format&fit=crop&q=80' }
   ];
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handlePhotoFile = async (file: File) => {
+    setUploadPhotoError(null);
+    if (!file.type.startsWith('image/')) {
+      setUploadPhotoError('Format file harus berupa gambar (JPG, PNG, atau WEBP).');
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setUploadPhotoError('Ukuran foto maksimal 5 MB.');
+      return;
+    }
+
+    setIsUploadingPhoto(true);
+    try {
+      const res = await api.uploadReportPhoto(file);
+      setSelectedPhoto(res.url);
+    } catch (err: unknown) {
+      setUploadPhotoError(err instanceof Error ? err.message : 'Gagal mengunggah foto.');
+    } finally {
+      setIsUploadingPhoto(false);
+    }
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
     if (!title.trim() || !description.trim()) {
@@ -204,81 +231,82 @@ export const CreateReportModal: React.FC<CreateReportModalProps> = ({
 
     setIsSubmitting(true);
 
-    setTimeout(() => {
-      const randomNum = Math.floor(1000 + Math.random() * 9000);
-      const newTicketId = `#LAP-${randomNum}`;
-      const activeCat = CATEGORY_OPTIONS.find((c) => c.key === category);
+    const randomNum = Math.floor(1000 + Math.random() * 9000);
+    const newTicketId = `#LAP-${randomNum}`;
+    const activeCat = CATEGORY_OPTIONS.find((c) => c.key === category);
 
-      const locationFull = rtRw.trim() 
-        ? `${dusun}, ${rtRw.trim()}` 
-        : `${dusun}, Wilayah Desa Kepunduhan`;
+    const locationFull = rtRw.trim()
+      ? `${dusun}, ${rtRw.trim()}`
+      : `${dusun}, Wilayah Desa Kepunduhan`;
 
-      const finalReporterName = isAnonymous 
-        ? 'Warga Anonim' 
-        : (currentUser?.name || reporterName.trim() || 'Warga Desa');
+    const finalReporterName = isAnonymous
+      ? 'Warga Anonim'
+      : (currentUser?.name || reporterName.trim() || 'Warga Desa');
 
-      const finalPhone = isAnonymous
-        ? undefined
-        : (currentUser?.phone || phone.trim() || undefined);
+    const finalPhone = isAnonymous
+      ? undefined
+      : (currentUser?.phone || phone.trim() || undefined);
 
-      const finalRole = isAnonymous
-        ? 'Warga'
-        : (currentUser?.role || (rtRw ? `Warga ${rtRw}` : 'Warga Desa'));
+    const finalRole = isAnonymous
+      ? 'Warga'
+      : (currentUser?.role || (rtRw ? `Warga ${rtRw}` : 'Warga Desa'));
 
-      const newReport: ReportItem = {
-        id: newTicketId,
-        title: title.trim(),
-        category,
-        categoryLabel: activeCat ? activeCat.label : 'Fasilitas Umum',
-        categoryIcon: activeCat ? activeCat.icon : 'construction',
-        status: 'Diajukan',
-        location: locationFull,
-        dusun,
-        description: description.trim(),
-        timeAgo: 'Baru saja',
-        createdAt: 'Hari ini, baru saja',
-        priority,
-        officerBadge: `Prioritas: ${priority}`,
-        officerBadgeType: 'priority',
-        coordinates: pickedCoords ? {
-          lat: pickedCoords.lat,
-          lng: pickedCoords.lng,
-          xPercent: 50,
-          yPercent: 50
-        } : {
-          lat: -6.8797 + (Math.random() - 0.5) * 0.006,
-          lng: 109.1835 + (Math.random() - 0.5) * 0.006,
-          xPercent: 30 + Math.floor(Math.random() * 45),
-          yPercent: 30 + Math.floor(Math.random() * 45)
+    const newReport: ReportItem = {
+      id: newTicketId,
+      title: title.trim(),
+      category,
+      categoryLabel: activeCat ? activeCat.label : 'Fasilitas Umum',
+      categoryIcon: activeCat ? activeCat.icon : 'construction',
+      status: 'Diajukan',
+      location: locationFull,
+      dusun,
+      description: description.trim(),
+      timeAgo: 'Baru saja',
+      createdAt: 'Hari ini, baru saja',
+      priority,
+      officerBadge: `Prioritas: ${priority}`,
+      officerBadgeType: 'priority',
+      coordinates: pickedCoords ? {
+        lat: pickedCoords.lat,
+        lng: pickedCoords.lng,
+        xPercent: 50,
+        yPercent: 50
+      } : {
+        lat: -6.8797 + (Math.random() - 0.5) * 0.006,
+        lng: 109.1835 + (Math.random() - 0.5) * 0.006,
+        xPercent: 30 + Math.floor(Math.random() * 45),
+        yPercent: 30 + Math.floor(Math.random() * 45)
+      },
+      reporterName: finalReporterName,
+      reporterRole: finalRole,
+      reporterPhone: finalPhone,
+      isAnonymous,
+      upvotes: 1,
+      photos: selectedPhoto ? { before: selectedPhoto } : undefined,
+      timeline: [
+        {
+          title: 'Laporan Dikirimkan Warga',
+          time: 'Baru saja',
+          description: 'Laporan tercatat di sistem desa dan masuk antrean verifikasi Kaur Pelayanan.',
+          actor: finalReporterName,
+          isCompleted: true
         },
-        reporterName: finalReporterName,
-        reporterRole: finalRole,
-        reporterPhone: finalPhone,
-        isAnonymous,
-        upvotes: 1,
-        photos: selectedPhoto ? { before: selectedPhoto } : undefined,
-        timeline: [
-          {
-            title: 'Laporan Dikirimkan Warga',
-            time: 'Baru saja',
-            description: 'Laporan tercatat di sistem desa dan masuk antrean verifikasi Kaur Pelayanan.',
-            actor: finalReporterName,
-            isCompleted: true
-          },
-          {
-            title: 'Pemeriksaan Verifikasi Lapangan',
-            time: 'Menunggu 1x24 jam',
-            description: 'Petugas atau Kepala Dusun akan meninjau kondisi lapangan.',
-            actor: 'Kaur Pelayanan Desa',
-            isCompleted: false
-          }
-        ]
-      };
+        {
+          title: 'Pemeriksaan Verifikasi Lapangan',
+          time: 'Menunggu 1x24 jam',
+          description: 'Petugas atau Kepala Dusun akan meninjau kondisi lapangan.',
+          actor: 'Kaur Pelayanan Desa',
+          isCompleted: false
+        }
+      ]
+    };
 
-      onSubmitReport(newReport);
+    try {
+      const saved = await onSubmitReport(newReport);
+      setSubmittedTicket(saved?.id || newTicketId);
+    } finally {
       setIsSubmitting(false);
-      setSubmittedTicket(newTicketId);
-    }, 500);
+    }
   };
 
   const handleResetAndClose = () => {
@@ -291,6 +319,7 @@ export const CreateReportModal: React.FC<CreateReportModalProps> = ({
       setPhone('');
     }
     setSelectedPhoto(null);
+    setUploadPhotoError(null);
     onClose();
   };
 
@@ -523,72 +552,152 @@ export const CreateReportModal: React.FC<CreateReportModalProps> = ({
                 />
               </div>
 
-              {/* Priority & Photo Attachment */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-xs font-bold text-slate-900 uppercase tracking-wider mb-1.5">
-                    Tingkat Urgensi
+              {/* Priority */}
+              <div>
+                <label className="block text-xs font-bold text-slate-900 uppercase tracking-wider mb-1.5">
+                  Tingkat Urgensi
+                </label>
+                <div className="grid grid-cols-3 gap-2">
+                  {(['Rendah', 'Sedang', 'Tinggi'] as const).map((lvl) => (
+                    <button
+                      type="button"
+                      key={lvl}
+                      onClick={() => setPriority(lvl)}
+                      className={`py-2 text-xs font-bold rounded-xl border text-center transition-all cursor-pointer ${
+                        priority === lvl
+                          ? 'bg-emerald-700 text-white border-emerald-700'
+                          : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+                      }`}
+                    >
+                      {lvl}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Photo Attachment (Full Width Upload + Preview) */}
+              <div className="space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <label className="block text-xs font-bold text-slate-900 uppercase tracking-wider">
+                    5. Lampiran Foto Bukti (Opsional)
                   </label>
-                  <div className="grid grid-cols-3 gap-2">
-                    {(['Rendah', 'Sedang', 'Tinggi'] as const).map((lvl) => (
-                      <button
-                        type="button"
-                        key={lvl}
-                        onClick={() => setPriority(lvl)}
-                        className={`py-2 text-xs font-bold rounded-xl border text-center transition-all cursor-pointer ${
-                          priority === lvl
-                            ? 'bg-emerald-700 text-white border-emerald-700'
-                            : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
-                        }`}
-                      >
-                        {lvl}
-                      </button>
-                    ))}
-                  </div>
+                  <span className="text-[11px] text-slate-500">JPG, PNG, WEBP &bull; Maks 5 MB</span>
                 </div>
 
-                <div>
-                  <label className="block text-xs font-bold text-slate-900 uppercase tracking-wider mb-1.5">
-                    Lampiran Foto Bukti (Opsional)
-                  </label>
-                  <div className="flex gap-2">
-                    {samplePhotos.map((photo, i) => (
+                <input
+                  ref={photoInputRef}
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp,image/*"
+                  className="hidden"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (file) {
+                      handlePhotoFile(file);
+                    }
+                    e.target.value = '';
+                  }}
+                />
+
+                {selectedPhoto ? (
+                  <div className="relative rounded-2xl overflow-hidden border border-emerald-300 bg-slate-100 shadow-xs">
+                    <img
+                      src={selectedPhoto}
+                      alt="Preview Foto Bukti"
+                      className="w-full h-44 object-cover"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-slate-900/75 via-transparent to-transparent pointer-events-none" />
+                    <div className="absolute top-3 left-3 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-700/95 text-white text-[11px] font-bold shadow-xs">
+                      <span className="material-symbols-outlined text-[14px]">check_circle</span>
+                      <span>Foto siap dilampirkan</span>
+                    </div>
+                    <div className="absolute bottom-3 right-3 flex items-center gap-2">
                       <button
                         type="button"
-                        key={i}
-                        onClick={() => setSelectedPhoto(selectedPhoto === photo.url ? null : photo.url)}
-                        className={`relative w-14 h-12 rounded-xl overflow-hidden border-2 transition-all cursor-pointer ${
-                          selectedPhoto === photo.url
-                            ? 'border-emerald-600 ring-2 ring-emerald-200'
-                            : 'border-slate-200 opacity-70 hover:opacity-100'
-                        }`}
-                        title={photo.label}
+                        onClick={() => photoInputRef.current?.click()}
+                        disabled={isUploadingPhoto}
+                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-white/95 hover:bg-white text-slate-800 text-xs font-bold shadow-sm transition-colors cursor-pointer"
                       >
-                        <img src={photo.url} alt={photo.label} className="w-full h-full object-cover" />
-                        {selectedPhoto === photo.url && (
-                          <div className="absolute inset-0 bg-emerald-700/40 flex items-center justify-center text-white">
-                            <span className="material-symbols-outlined text-[16px]">check</span>
-                          </div>
-                        )}
+                        <span className="material-symbols-outlined text-[15px]">swap_horiz</span>
+                        <span>Ganti Foto</span>
                       </button>
-                    ))}
-                    <label className="w-14 h-12 rounded-xl border border-dashed border-slate-300 flex flex-col items-center justify-center text-slate-500 hover:bg-slate-50 hover:text-emerald-700 cursor-pointer transition-colors">
-                      <span className="material-symbols-outlined text-[18px]">add_a_photo</span>
-                      <input
-                        type="file"
-                        accept="image/*"
-                        className="hidden"
-                        onChange={(e) => {
-                          const file = e.target.files?.[0];
-                          if (file) {
-                            const reader = new FileReader();
-                            reader.onload = () => setSelectedPhoto(reader.result as string);
-                            reader.readAsDataURL(file);
-                          }
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSelectedPhoto(null);
+                          setUploadPhotoError(null);
                         }}
-                      />
-                    </label>
+                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-rose-600/95 hover:bg-rose-700 text-white text-xs font-bold shadow-sm transition-colors cursor-pointer"
+                      >
+                        <span className="material-symbols-outlined text-[15px]">delete</span>
+                        <span>Hapus</span>
+                      </button>
+                    </div>
                   </div>
+                ) : (
+                  <div
+                    onClick={() => !isUploadingPhoto && photoInputRef.current?.click()}
+                    onDragOver={(e) => {
+                      e.preventDefault();
+                      setIsDragOver(true);
+                    }}
+                    onDragLeave={() => setIsDragOver(false)}
+                    onDrop={(e) => {
+                      e.preventDefault();
+                      setIsDragOver(false);
+                      const file = e.dataTransfer.files?.[0];
+                      if (file) handlePhotoFile(file);
+                    }}
+                    className={`rounded-2xl border-2 border-dashed p-5 text-center transition-all cursor-pointer ${
+                      isDragOver
+                        ? 'border-emerald-600 bg-emerald-50/80'
+                        : 'border-slate-300 bg-slate-50/70 hover:border-emerald-500 hover:bg-emerald-50/40'
+                    }`}
+                  >
+                    {isUploadingPhoto ? (
+                      <div className="flex flex-col items-center gap-2 py-2 text-emerald-700">
+                        <span className="material-symbols-outlined text-3xl animate-spin">sync</span>
+                        <span className="text-xs font-bold">Mengunggah foto ke server...</span>
+                      </div>
+                    ) : (
+                      <div className="flex flex-col items-center gap-1.5 py-1">
+                        <div className="w-11 h-11 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 flex items-center justify-center mb-0.5">
+                          <span className="material-symbols-outlined text-[24px]">add_a_photo</span>
+                        </div>
+                        <p className="text-xs sm:text-sm font-bold text-slate-800">
+                          Klik untuk pilih foto atau seret gambar ke sini
+                        </p>
+                        <p className="text-[11px] text-slate-500">
+                          Foto kondisi di lapangan akan muncul di kartu laporan warga
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {uploadPhotoError && (
+                  <p className="text-xs font-semibold text-rose-600 flex items-center gap-1">
+                    <span className="material-symbols-outlined text-[15px]">error</span>
+                    <span>{uploadPhotoError}</span>
+                  </p>
+                )}
+
+                <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                  <span className="text-[11px] font-semibold text-slate-500">Atau pilih contoh cepat:</span>
+                  {samplePhotos.map((photo, i) => (
+                    <button
+                      type="button"
+                      key={i}
+                      onClick={() => setSelectedPhoto(selectedPhoto === photo.url ? null : photo.url)}
+                      className={`inline-flex items-center gap-1.5 pr-2.5 pl-1 py-1 rounded-lg border text-[11px] font-semibold transition-all cursor-pointer ${
+                        selectedPhoto === photo.url
+                          ? 'border-emerald-600 bg-emerald-50 text-emerald-800'
+                          : 'border-slate-200 bg-white text-slate-600 hover:border-emerald-300'
+                      }`}
+                    >
+                      <img src={photo.url} alt={photo.label} className="w-5 h-5 rounded object-cover" />
+                      <span>{photo.label}</span>
+                    </button>
+                  ))}
                 </div>
               </div>
 

@@ -209,6 +209,12 @@ export const AllReportsModal: React.FC<AllReportsModalProps> = ({
           {filtered.length > 0 ? (
             filtered.map((report) => {
               const isOwner = isReportOwner(report, currentUser);
+              const rawPhotos = report.photos as unknown;
+              const thumbUrl = Array.isArray(rawPhotos)
+                ? (typeof rawPhotos[0] === 'string' ? rawPhotos[0] : null)
+                : (rawPhotos && typeof rawPhotos === 'object' && 'before' in (rawPhotos as Record<string, unknown>)
+                    ? ((rawPhotos as { before?: string }).before || null)
+                    : null);
 
               return (
                 <div
@@ -223,33 +229,42 @@ export const AllReportsModal: React.FC<AllReportsModalProps> = ({
                       : 'bg-slate-50/60 hover:bg-slate-50 border-slate-200/80 hover:border-emerald-300'
                   }`}
                 >
-                  <div className="space-y-1 max-w-2xl">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-mono text-xs font-bold text-emerald-700">
-                        {report.id}
-                      </span>
-                      <span className="text-xs px-2.5 py-0.5 rounded-md bg-slate-100 text-slate-700 font-medium">
-                        {report.categoryLabel}
-                      </span>
-                      {getStatusBadge(report.status)}
-                      {report.priority && (
-                        <span className="text-[10px] text-slate-500 font-medium">
-                          Prioritas: {report.priority}
+                  <div className="flex items-start gap-3.5 max-w-2xl">
+                    {thumbUrl && (
+                      <img
+                        src={thumbUrl}
+                        alt={report.title}
+                        className="w-14 h-14 rounded-xl object-cover border border-slate-200 shrink-0 hidden sm:block"
+                      />
+                    )}
+                    <div className="space-y-1 min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-mono text-xs font-bold text-emerald-700">
+                          {report.id}
                         </span>
-                      )}
-                      {isOwner && (
-                        <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-800 bg-emerald-100/80 px-2 py-0.5 rounded-md border border-emerald-300">
-                          <span className="material-symbols-outlined text-[12px] text-emerald-700">verified</span>
-                          <span>Laporan Anda</span>
+                        <span className="text-xs px-2.5 py-0.5 rounded-md bg-slate-100 text-slate-700 font-medium">
+                          {report.categoryLabel}
                         </span>
-                      )}
+                        {getStatusBadge(report.status)}
+                        {report.priority && (
+                          <span className="text-[10px] text-slate-500 font-medium">
+                            Prioritas: {report.priority}
+                          </span>
+                        )}
+                        {isOwner && (
+                          <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-800 bg-emerald-100/80 px-2 py-0.5 rounded-md border border-emerald-300">
+                            <span className="material-symbols-outlined text-[12px] text-emerald-700">verified</span>
+                            <span>Laporan Anda</span>
+                          </span>
+                        )}
+                      </div>
+                      <h4 className="font-headline font-bold text-sm sm:text-base text-slate-900 group-hover:text-emerald-700 transition-colors">
+                        {report.title}
+                      </h4>
+                      <p className="text-xs text-slate-500 line-clamp-1">
+                        📍 {report.location} • <span className="text-slate-600 font-medium">{report.reporterName}</span>
+                      </p>
                     </div>
-                    <h4 className="font-headline font-bold text-sm sm:text-base text-slate-900 group-hover:text-emerald-700 transition-colors">
-                      {report.title}
-                    </h4>
-                    <p className="text-xs text-slate-500 line-clamp-1">
-                      📍 {report.location} • <span className="text-slate-600 font-medium">{report.reporterName}</span>
-                    </p>
                   </div>
 
                   <div className="flex items-center sm:items-end justify-between sm:justify-center gap-2 shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-200">

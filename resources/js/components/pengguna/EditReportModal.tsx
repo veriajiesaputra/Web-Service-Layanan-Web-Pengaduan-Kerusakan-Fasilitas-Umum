@@ -1,6 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { CATEGORY_OPTIONS, VILLAGE_DUSUNS } from '../../data/mockData';
 import { ReportCategory, ReportItem } from '../../types';
+import { api } from '../../services/api';
 
 interface EditReportModalProps {
   isOpen: boolean;
@@ -25,7 +26,10 @@ export const EditReportModal: React.FC<EditReportModalProps> = ({
   const [phone, setPhone] = useState('');
   const [isAnonymous, setIsAnonymous] = useState(false);
   const [selectedPhoto, setSelectedPhoto] = useState<string | null>(null);
+  const [isUploadingPhoto, setIsUploadingPhoto] = useState(false);
+  const [uploadPhotoError, setUploadPhotoError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const photoInputRef = useRef<HTMLInputElement>(null);
 
   // Sync form state whenever report changes or modal opens
   useEffect(() => {
@@ -58,6 +62,27 @@ export const EditReportModal: React.FC<EditReportModalProps> = ({
     { label: 'Saluran Irigasi', url: 'https://images.unsplash.com/photo-1541888946425-d0fbb186f5f7?w=600&auto=format&fit=crop&q=80' },
     { label: 'Lampu PJU Padam', url: 'https://images.unsplash.com/photo-1518241353330-0f7941c2d9b5?w=600&auto=format&fit=crop&q=80' }
   ];
+
+  const handlePhotoFile = async (file: File) => {
+    setUploadPhotoError(null);
+    if (!file.type.startsWith('image/')) {
+      setUploadPhotoError('Format file harus berupa gambar (JPG, PNG, atau WEBP).');
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setUploadPhotoError('Ukuran foto maksimal 5 MB.');
+      return;
+    }
+    setIsUploadingPhoto(true);
+    try {
+      const res = await api.uploadReportPhoto(file);
+      setSelectedPhoto(res.url);
+    } catch (err: unknown) {
+      setUploadPhotoError(err instanceof Error ? err.message : 'Gagal mengunggah foto.');
+    } finally {
+      setIsUploadingPhoto(false);
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -232,6 +257,29 @@ export const EditReportModal: React.FC<EditReportModalProps> = ({
               <label className="block text-xs font-bold text-slate-900 uppercase tracking-wider mb-1.5">
                 Lampiran Foto Bukti
               </label>
+              <input
+                ref={photoInputRef}
+                type="file"
+                accept="image/jpeg,image/png,image/webp,image/*"
+                className="hidden"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (file) handlePhotoFile(file);
+                  e.target.value = '';
+                }}
+              />
+              {selectedPhoto && (
+                <div className="relative rounded-xl overflow-hidden border border-emerald-300 mb-2 h-24 bg-slate-100">
+                  <img src={selectedPhoto} alt="Preview Foto" className="w-full h-full object-cover" />
+                  <button
+                    type="button"
+                    onClick={() => setSelectedPhoto(null)}
+                    className="absolute top-1.5 right-1.5 px-2 py-0.5 rounded-md bg-rose-600 text-white text-[10px] font-bold cursor-pointer"
+                  >
+                    Hapus
+                  </button>
+                </div>
+              )}
               <div className="flex gap-2">
                 {samplePhotos.map((photo, i) => (
                   <button
@@ -253,23 +301,20 @@ export const EditReportModal: React.FC<EditReportModalProps> = ({
                     )}
                   </button>
                 ))}
-                <label className="w-14 h-12 rounded-xl border border-dashed border-slate-300 flex flex-col items-center justify-center text-slate-500 hover:bg-slate-50 hover:text-emerald-700 cursor-pointer transition-colors">
-                  <span className="material-symbols-outlined text-[18px]">add_a_photo</span>
-                  <input
-                    type="file"
-                    accept="image/*"
-                    className="hidden"
-                    onChange={(e) => {
-                      const file = e.target.files?.[0];
-                      if (file) {
-                        const reader = new FileReader();
-                        reader.onload = () => setSelectedPhoto(reader.result as string);
-                        reader.readAsDataURL(file);
-                      }
-                    }}
-                  />
-                </label>
+                <button
+                  type="button"
+                  onClick={() => !isUploadingPhoto && photoInputRef.current?.click()}
+                  className="w-14 h-12 rounded-xl border border-dashed border-slate-300 flex flex-col items-center justify-center text-slate-500 hover:bg-slate-50 hover:text-emerald-700 cursor-pointer transition-colors"
+                  title="Unggah foto baru"
+                >
+                  <span className="material-symbols-outlined text-[18px]">
+                    {isUploadingPhoto ? 'sync' : 'add_a_photo'}
+                  </span>
+                </button>
               </div>
+              {uploadPhotoError && (
+                <p className="text-[11px] font-semibold text-rose-600 mt-1">{uploadPhotoError}</p>
+              )}
             </div>
           </div>
 

@@ -11,6 +11,7 @@ export default defineConfig({
                 'resources/css/app.css',
                 'resources/js/pengguna.tsx',
                 'resources/js/dasbor.tsx',
+                'resources/js/api-docs.tsx',
             ],
             refresh: true,
         }),

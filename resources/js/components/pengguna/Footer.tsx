@@ -152,6 +152,13 @@ export const Footer: React.FC<FooterProps> = ({
                 <span>Peta Persebaran Masalah</span>
                 <span className="material-symbols-outlined text-[15px]">pin_drop</span>
               </button>
+              <a
+                href="/api-docs"
+                className="text-xs sm:text-sm font-semibold text-emerald-400 hover:text-emerald-300 flex items-center gap-1.5 text-left"
+              >
+                <span>Dokumentasi REST API</span>
+                <span className="material-symbols-outlined text-[15px]">code</span>
+              </a>
             </div>
           </div>
         </div>
@@ -173,6 +180,10 @@ export const Footer: React.FC<FooterProps> = ({
             <button onClick={showSOP} className="hover:text-emerald-400 transition-colors cursor-pointer">
               SOP Aduan
             </button>
+            <span className="text-slate-700">•</span>
+            <a href="/api-docs" className="hover:text-emerald-400 transition-colors font-semibold text-emerald-400">
+              API Docs
+            </a>
           </div>
         </div>
       </div>
